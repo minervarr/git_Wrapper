@@ -8,7 +8,7 @@
 # Commit and push first (`git_wrapper save` pushes submodules before the parent).
 
 pkgname=git_wrapper
-pkgver=0.2.0
+pkgver=0.2.0.r10.g6de464a
 pkgrel=1
 pkgdesc='Error-proof front-end for git commit/push: forced identity, submodule-first push, per-remote credentials'
 arch=('x86_64')
