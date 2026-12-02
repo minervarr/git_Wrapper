@@ -1,0 +1,44 @@
+# Maintainer: nava <nava@noreply.com>
+#
+# git_wrapper — Arch package built from the latest PUSHED main.
+#
+#   scripts/build.sh aur     # preferred: keeps makepkg's clone/build dirs out of this folder
+#   makepkg -f               # direct (run inside packaging/arch)
+#
+# Commit and push first (`git_wrapper save` pushes submodules before the parent).
+
+pkgname=git_wrapper
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Error-proof front-end for git commit/push: forced identity, submodule-first push, per-remote credentials'
+arch=('x86_64')
+url='https://github.com/minervarr/git_Wrapper'
+license=('custom')
+depends=('git' 'gcc-libs')
+makedepends=('git' 'cmake' 'ninja')
+options=('!debug')
+source=("git_wrapper::git+https://github.com/minervarr/git_Wrapper.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/git_wrapper"
+  local _v
+  _v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json | head -n1)
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S "$srcdir/git_wrapper" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$srcdir/build"
+}
+
+check() {
+  if [ -x "$srcdir/build/git_wrapper_tests" ]; then
+    "$srcdir/build/git_wrapper_tests"
+  fi
+}
+
+package() {
+  install -Dm755 "$srcdir/build/git_wrapper" "$pkgdir/usr/bin/git_wrapper"
+}

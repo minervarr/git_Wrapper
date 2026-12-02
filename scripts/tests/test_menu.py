@@ -11,35 +11,47 @@ from conftest import ScriptedReader
 
 
 def test_arch_menu_default_is_the_portable_build():
-    assert menu.choose_arch(reader=ScriptedReader("")) == ("", False)
+    assert menu.choose_arch(reader=ScriptedReader("")) == ("", False, False)
 
 
 def test_arch_menu_native():
-    assert menu.choose_arch(reader=ScriptedReader("2")) == ("native", False)
+    assert menu.choose_arch(reader=ScriptedReader("2")) == ("native", False, False)
 
 
 def test_arch_menu_all_means_every_variant():
-    assert menu.choose_arch(reader=ScriptedReader("4")) == ("", True)
+    assert menu.choose_arch(reader=ScriptedReader("4")) == ("", True, False)
+
+
+def test_arch_menu_packages_means_makepkg():
+    assert menu.choose_arch(reader=ScriptedReader("5")) == ("", False, True)
 
 
 def test_arch_menu_custom_value():
-    assert menu.choose_arch(reader=ScriptedReader("3", "znver4")) == ("znver4", False)
+    assert menu.choose_arch(reader=ScriptedReader("3", "znver4")) == (
+        "znver4",
+        False,
+        False,
+    )
 
 
 def test_arch_menu_reprompts_after_a_path_shaped_value(capsys):
     reader = ScriptedReader("3", "../etc", "v3")
-    assert menu.choose_arch(reader=reader) == ("v3", False)
+    assert menu.choose_arch(reader=reader) == ("v3", False, False)
     assert len(reader.prompts) == 3
     assert "only letters, digits" in capsys.readouterr().out
 
 
 def test_arch_menu_reprompts_after_an_empty_value():
     reader = ScriptedReader("3", "", "v4")
-    assert menu.choose_arch(reader=reader) == ("v4", False)
+    assert menu.choose_arch(reader=reader) == ("v4", False, False)
 
 
 def test_windows_is_told_microarch_is_a_gcc_feature(capsys):
-    assert menu.choose_arch(supported=False, reader=ScriptedReader()) == ("", False)
+    assert menu.choose_arch(supported=False, reader=ScriptedReader()) == (
+        "",
+        False,
+        False,
+    )
     assert "GCC/Clang" in capsys.readouterr().out
 
 

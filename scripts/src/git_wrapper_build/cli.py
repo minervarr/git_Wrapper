@@ -11,13 +11,13 @@ import os
 import sys
 from collections.abc import Sequence
 
-from . import builder, menu, msvc, package, paths, smoke, toolchain, ui
+from . import aur, builder, menu, msvc, package, paths, smoke, toolchain, ui
 from .errors import BuildError, UsageError
 from .prompts import Reader
 from .variants import sanitize_arch
 
 PROG = "git-wrapper-build"
-COMMANDS = ("build", "all", "package", "smoke", "menu")
+COMMANDS = ("build", "all", "package", "aur", "smoke", "menu")
 MENU_COMMANDS = ("", "menu")
 MULTI_VARIANT = ("all", "package")
 
@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         default=None,
         choices=COMMANDS,
-        help="build one variant (default), all four, package them as tarballs, smoke-test, or the menu",
+        help="build one variant (default), all four, package them as tarballs, make an Arch package (aur), smoke-test, or the menu",
     )
     parser.add_argument(
         "--release",
@@ -58,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         metavar="NAME",
         help="single-variant -march value: v2, v3, v4, znver4, native, ...",
+    )
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="with `aur`: remove previous makepkg output first",
     )
     parser.add_argument(
         "--ninja",
@@ -111,7 +116,7 @@ def _resolve_command(
     if command in MENU_COMMANDS:
         if command == "menu" and not sys.stdin.isatty():
             raise UsageError(
-                "`menu` needs a terminal: use build, all, package or smoke"
+                "`menu` needs a terminal: use build, all, package, aur or smoke"
             )
         if not sys.stdin.isatty():
             command = "build"
@@ -120,11 +125,14 @@ def _resolve_command(
                 "(see --help for the other modes)"
             )
         else:
-            arch, build_everything = menu.choose_arch(
+            arch, build_everything, make_package = menu.choose_arch(
                 supported=target == "linux", reader=reader
             )
-            build_type = menu.choose_build_type(reader=reader)
-            command = "all" if build_everything else "build"
+            if make_package:
+                command = "aur"
+            else:
+                build_type = menu.choose_build_type(reader=reader)
+                command = "all" if build_everything else "build"
 
     if arch and target != "linux":
         raise UsageError(
@@ -139,6 +147,15 @@ def _resolve_command(
             )
         if arch:
             raise UsageError(f"`{command}` builds every variant: drop --arch")
+    if command == "aur":
+        if target != "linux":
+            raise UsageError("`aur` builds an Arch package — it is Linux-only")
+        if arch:
+            raise UsageError("`aur` packages the portable build: drop --arch")
+        if args.build_type == "Debug":
+            ui.warn("`aur` always builds Release: ignoring --debug")
+    if args.clean and command != "aur":
+        raise UsageError("--clean only applies to `aur`")
     if command == "smoke" and arch:
         raise UsageError("`smoke` builds the portable binary: drop --arch")
 
@@ -165,6 +182,12 @@ def run_command(args: argparse.Namespace, extra: Sequence[str]) -> int:
     root = paths.find_repo_root()
     command, arch, build_type = _resolve_command(args, target)
     debug = build_type == "Debug"
+
+    if command == "aur":
+        if extra:
+            ui.warn("`aur` ignores extra cmake arguments")
+        aur.build_pkg(root, dry_run=args.dry_run, clean=args.clean)
+        return 0
 
     env = _prepare_env(args, target)
     tools = toolchain.discover(

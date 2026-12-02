@@ -1,0 +1,6 @@
+# makepkg leftovers (scripts/build.sh aur redirects these under build/ and dist/)
+src/
+pkg/
+*.pkg.tar.*
+*.log
+git_wrapper/

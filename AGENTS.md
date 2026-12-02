@@ -46,7 +46,8 @@ plus `git` on `PATH`.
 
 Run it with no arguments for a menu (microarchitecture, then build type), or
 with a command: `build [--release|--debug] [--arch NAME]`, `all`, `package`
-(universal/v3/v4/zen4 tarballs in `dist/linux/`), `smoke`. `--dry-run` prints the
+(universal/v3/v4/zen4 tarballs in `dist/linux/`), `aur` (Arch `.pkg.tar.zst` in
+`dist/linux/` via `packaging/arch/PKGBUILD`; Linux/Arch only, never installs), `smoke`. `--dry-run` prints the
 exact cmake commands and runs nothing, so it works with no toolchain installed.
 See [`scripts/README.md`](scripts/README.md).
 

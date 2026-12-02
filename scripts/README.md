@@ -42,6 +42,7 @@ Select microarchitecture target:
   [2] native    — tuned to this exact CPU (-march=native)
   [3] custom    — enter a specific -march value (v2/v3/v4/znver4/...)
   [4] all       — build universal/v3/v4/zen4 in one pass
+  [5] packages  — Arch .pkg.tar.zst via makepkg (pushed main)
 
 Select build type:
   [1] Release — optimised, the one you ship (default)
@@ -64,6 +65,7 @@ says so instead of offering a choice that would silently do nothing.
 | `build --arch native` | `-march=native` | `build/linux_native/git_wrapper` |
 | `all` | all four variants, no tarballs | `build/linux_share/<variant>/git_wrapper` |
 | `package` | all four variants + tarballs | `dist/linux/git_wrapper-linux-<variant>.tar.gz` |
+| `aur [--clean]` | Arch package via `makepkg -f` on `packaging/arch/PKGBUILD` (clones pushed `main`; builds only, never installs) | `dist/linux/*.pkg.tar.zst` |
 | `smoke` | build, then assert `help`/`version` exit 0 | — |
 | `menu` | the menu explicitly (needs a terminal) | depends on the answers |
 

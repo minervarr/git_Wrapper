@@ -150,3 +150,29 @@ def test_resolve_rejects_a_relative_arch_value(repo: Path):
     args, _ = parse(["build", "--arch", "../../etc"])
     with pytest.raises(Exception, match="refusing"):
         cli._resolve_command(args, "linux")
+
+
+def test_menu_packages_answer_skips_the_build_type_question(repo: Path, monkeypatch):
+    monkeypatch.setattr("sys.stdin", _Tty())
+    args, _ = parse([])
+    reader = ScriptedReader("5")  # packages only; no build-type prompt
+    assert cli._resolve_command(args, "linux", reader=reader) == ("aur", "", "Release")
+    assert len(reader.prompts) == 1
+
+
+def test_resolve_rejects_aur_on_windows(repo: Path):
+    args, _ = parse(["aur"])
+    with pytest.raises(UsageError):
+        cli._resolve_command(args, "windows")
+
+
+def test_resolve_rejects_arch_with_aur(repo: Path):
+    args, _ = parse(["aur", "--arch", "v3"])
+    with pytest.raises(UsageError):
+        cli._resolve_command(args, "linux")
+
+
+def test_resolve_rejects_clean_without_aur(repo: Path):
+    args, _ = parse(["build", "--clean"])
+    with pytest.raises(UsageError):
+        cli._resolve_command(args, "linux")
